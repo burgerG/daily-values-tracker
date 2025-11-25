@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Values Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --primary-color: #bb86fc;
+            --success-color: #03dac6;
+            --danger-color: #cf6679;
+            --highlight-min: #ffb74d;
+            --highlight-max: #ff5252;
+            --consecutive-bg: rgba(255, 152, 0, 0.3);
+            --consecutive-border: #ff9800;
+            --border-color: #333;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+        
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        
+        textarea, input, select {
+            width: 100%;
+            padding: 10px;
+            background-color: #2d2d2d;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        textarea {
+            height: 200px;
+            resize: vertical;
+        }
+        
+        .sample-data-btn {
+            background-color: transparent;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+        
+        .sample-data-btn:hover {
+            background-color: rgba(187, 134, 252, 0.1);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .sample-option {
+            padding: 10px;
+            margin: 10px 0;
+            background-color: #2d2d2d;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .sample-option:hover {
+            background-color: #3d3d3d;
+        }
+        
+        .results-section {
+            margin-top: 30px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background-color: #2d2d2d;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #2d2d2d;
+            border-radius: 6px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .values-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .value-item {
+            padding: 15px 5px;
+            text-align: center;
+            border-radius: 4px;
+            font-weight: bold;
+            position: relative;
+            transition: transform 0.2s;
+            background-color: #2d2d2d;
+            border: 1px solid var(--border-color);
+        }
+        
+        .value-item:hover {
+            transform: scale(1.05);
+            z-index: 1;
+        }
+        
+        .matches-condition {
+            background-color: rgba(3, 218, 198, 0.2);
+            border: 1px solid var(--success-color);
+        }
+        
+        .does-not-match {
+            background-color: rgba(207, 102, 121, 0.2);
+            border: 1px solid var(--danger-color);
+        }
+        
+        .min-value {
+            background-color: rgba(255, 183, 77, 0.3) !important;
+            border: 2px solid var(--highlight-min) !important;
+        }
+        
+        .max-value {
+            background-color: rgba(255, 82, 82, 0.3) !important;
+            border: 2px solid var(--highlight-max) !important;
+        }
+        
+        .consecutive-item {
+            background-color: var(--consecutive-bg) !important;
+            border: 2px solid var(--consecutive-border) !important;
+            position: relative;
+        }
+        
+        .consecutive-group {
+            position: relative;
+            display: contents;
+        }
+        
+        .consecutive-connector {
+            position: absolute;
+            height: 3px;
+            background-color: var(--consecutive-border);
+            top: 50%;
+            z-index: 0;
+        }
+        
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+        
+        .value-item:hover .tooltip {
+            opacity: 1;
+        }
+        
+        .error {
+            color: var(--danger-color);
+            margin-top: 5px;
+            font-size: 14px;
+        }
+        
+        .day-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Daily Values Tracker</h1>
+        
+        <div class="input-section">
+            <div>
+                <div class="form-group">
+                    <label for="valuesInput">Enter values (one per line):</label>
+                    <textarea id="valuesInput" placeholder="Enter numeric values, one per line&#10;Example:&#10;15&#10;22&#10;18&#10;30"></textarea>
+                    <div id="valuesError" class="error"></div>
+                    <button class="sample-data-btn" id="openModalBtn">Load Sample Data</button>
+                </div>
+            </div>
+            
+            <div>
+                <div class="form-group">
+                    <label for="conditionValue">Condition Value:</label>
+                    <input type="number" id="conditionValue" value="1.4" step="0.1">
+                </div>
+                
+                <div class="form-group">
+                    <label for="conditionOperator">Condition Operator:</label>
+                    <select id="conditionOperator">
+                        <option value=">">Greater than</option>
+                        <option value=">=">Greater than or equal</option>
+                        <option value="<">Less than</option>
+                        <option value="<=">Less than or equal</option>
+                        <option value="==">Equal to</option>
+                        <option value="!=">Not equal to</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: rgba(3, 218, 198, 0.2); border: 1px solid var(--success-color);"></div>
+                <span>Matches Condition</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: rgba(207, 102, 121, 0.2); border: 1px solid var(--danger-color);"></div>
+                <span>Doesn't Match Condition</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: rgba(255, 183, 77, 0.3); border: 2px solid var(--highlight-min);"></div>
+                <span>Minimum Value</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: rgba(255, 82, 82, 0.3); border: 2px solid var(--highlight-max);"></div>
+                <span>Maximum Value</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: var(--consecutive-bg); border: 2px solid var(--consecutive-border);"></div>
+                <span>Max Consecutive Non-Matching</span>
+            </div>
+        </div>
+        
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <h2>Analysis Results</h2>
+            
+            <div class="stats-grid" id="statsGrid">
+                <!-- Stats will be populated here -->
+            </div>
+            
+            <h3>Daily Values</h3>
+            <div class="values-grid" id="valuesGrid">
+                <!-- Values will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Sample Data Modal -->
+    <div class="modal" id="sampleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Load Sample Data</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <p>Select a sample dataset to load:</p>
+            <div class="sample-option" data-sample="random">
+                <strong>Random Values</strong>
+                <div style="font-size: 12px; color: var(--text-secondary);">15, 22, 18, 30, 25, 19, 17, 28, 32, 21, 16, 24, 29, 31, 20, 23, 26, 27, 33, 14</div>
+            </div>
+            <div class="sample-option" data-sample="temperature">
+                <strong>Temperature Data</strong>
+                <div style="font-size: 12px; color: var(--text-secondary);">72, 75, 68, 70, 65, 78, 80, 73, 67, 69, 74, 76, 71, 77, 79, 66, 81, 82, 64, 83</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const valuesInput = document.getElementById('valuesInput');
+            const conditionValue = document.getElementById('conditionValue');
+            const conditionOperator = document.getElementById('conditionOperator');
+            const resultsSection = document.getElementById('resultsSection');
+            const statsGrid = document.getElementById('statsGrid');
+            const valuesGrid = document.getElementById('valuesGrid');
+            const valuesError = document.getElementById('valuesError');
+            const openModalBtn = document.getElementById('openModalBtn');
+            const sampleModal = document.getElementById('sampleModal');
+            const closeModal = document.querySelector('.close-modal');
+            const sampleOptions = document.querySelectorAll('.sample-option');
+            
+            // Sample data sets
+            const sampleData = {
+                random: {
+                    values: "15\n22\n18\n30\n25\n19\n17\n28\n32\n21\n16\n24\n29\n31\n20\n23\n26\n27\n33\n14",
+                    conditionValue: 20,
+                    operator: '>'
+                },
+                temperature: {
+                    values: "72\n75\n68\n70\n65\n78\n80\n73\n67\n69\n74\n76\n71\n77\n79\n66\n81\n82\n64\n83",
+                    conditionValue: 70,
+                    operator: '>='
+                }
+            };
+            
+            // Modal functionality
+            openModalBtn.addEventListener('click', function() {
+                sampleModal.style.display = 'flex';
+            });
+            
+            closeModal.addEventListener('click', function() {
+                sampleModal.style.display = 'none';
+            });
+            
+            sampleOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    const sampleType = this.getAttribute('data-sample');
+                    valuesInput.value = sampleData[sampleType].values;
+                    conditionValue.value = sampleData[sampleType].conditionValue;
+                    conditionOperator.value = sampleData[sampleType].operator;
+                    sampleModal.style.display = 'none';
+                    analyzeValues();
+                });
+            });
+            
+            // Auto-analyze when inputs change
+            valuesInput.addEventListener('input', analyzeValues);
+            conditionValue.addEventListener('input', analyzeValues);
+            conditionOperator.addEventListener('change', analyzeValues);
+            
+            function analyzeValues() {
+                // Clear previous errors
+                valuesError.textContent = '';
+                
+                // Parse input values
+                const inputText = valuesInput.value.trim();
+                if (!inputText) {
+                    resultsSection.style.display = 'none';
+                    return;
+                }
+                
+                const lines = inputText.split('\n');
+                const values = [];
+                const invalidLines = [];
+                
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (line) {
+                        // Extract numbers from the line, ignoring text
+                        const match = line.match(/-?\d+(\.\d+)?/);
+                        if (match) {
+                            values.push(parseFloat(match[0]));
+                        } else {
+                            invalidLines.push(i + 1);
+                        }
+                    }
+                }
+                
+                if (invalidLines.length > 0) {
+                    valuesError.textContent = `Non-numeric values found at lines: ${invalidLines.join(', ')}. These lines were ignored.`;
+                }
+                
+                if (values.length === 0) {
+                    valuesError.textContent = 'No valid numeric values found.';
+                    resultsSection.style.display = 'none';
+                    return;
+                }
+                
+                // Get condition
+                const conditionVal = parseFloat(conditionValue.value);
+                if (isNaN(conditionVal)) {
+                    valuesError.textContent = 'Condition value must be a number.';
+                    resultsSection.style.display = 'none';
+                    return;
+                }
+                
+                const operator = conditionOperator.value;
+                
+                // Perform analysis
+                performAnalysis(values, conditionVal, operator);
+            }
+            
+            function performAnalysis(values, conditionVal, operator) {
+                // Calculate basic statistics
+                const min = Math.min(...values);
+                const max = Math.max(...values);
+                const sum = values.reduce((a, b) => a + b, 0);
+                const avg = sum / values.length;
+                
+                // Sort for median calculation
+                const sortedValues = [...values].sort((a, b) => a - b);
+                const mid = Math.floor(sortedValues.length / 2);
+                const median = sortedValues.length % 2 !== 0 
+                    ? sortedValues[mid] 
+                    : (sortedValues[mid - 1] + sortedValues[mid]) / 2;
+                
+                // Check which values match the condition
+                const matchesCondition = values.map(value => {
+                    switch(operator) {
+                        case '>': return value > conditionVal;
+                        case '>=': return value >= conditionVal;
+                        case '<': return value < conditionVal;
+                        case '<=': return value <= conditionVal;
+                        case '==': return value === conditionVal;
+                        case '!=': return value !== conditionVal;
+                        default: return false;
+                    }
+                });
+                
+                // Count matches
+                const matchCount = matchesCondition.filter(Boolean).length;
+                const nonMatchCount = values.length - matchCount;
+                
+                // Find max consecutive non-matching values
+                let currentStreak = 0;
+                let maxStreak = 0;
+                let streakStart = -1;
+                let currentStart = -1;
+                
+                for (let i = 0; i < matchesCondition.length; i++) {
+                    if (!matchesCondition[i]) {
+                        if (currentStreak === 0) {
+                            currentStart = i;
+                        }
+                        currentStreak++;
+                        if (currentStreak > maxStreak) {
+                            maxStreak = currentStreak;
+                            streakStart = currentStart;
+                        }
+                    } else {
+                        currentStreak = 0;
+                    }
+                }
+                
+                // Calculate standard deviation
+                const squaredDiffs = values.map(value => Math.pow(value - avg, 2));
+                const avgSquaredDiff = squaredDiffs.reduce((a, b) => a + b, 0) / values.length;
+                const stdDev = Math.sqrt(avgSquaredDiff);
+                
+                // Display statistics
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value">${values.length}</div>
+                        <div class="stat-label">Total Days</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${matchCount}</div>
+                        <div class="stat-label">Match Condition</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${nonMatchCount}</div>
+                        <div class="stat-label">Don't Match Condition</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${min.toFixed(2)}</div>
+                        <div class="stat-label">Minimum Value</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${max.toFixed(2)}</div>
+                        <div class="stat-label">Maximum Value</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${avg.toFixed(2)}</div>
+                        <div class="stat-label">Average</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${median.toFixed(2)}</div>
+                        <div class="stat-label">Median</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stdDev.toFixed(2)}</div>
+                        <div class="stat-label">Standard Deviation</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${maxStreak}</div>
+                        <div class="stat-label">Max Consecutive Non-Matching</div>
+                    </div>
+                `;
+                
+                // Display values with styling
+                valuesGrid.innerHTML = '';
+                
+                // Create a consecutive group if we have a streak
+                if (maxStreak > 0) {
+                    // First, create all the value items
+                    const valueItems = [];
+                    for (let i = 0; i < values.length; i++) {
+                        const value = values[i];
+                        const valueItem = document.createElement('div');
+                        
+                        // Determine if this is part of the max consecutive streak
+                        const isConsecutive = (i >= streakStart && i < streakStart + maxStreak);
+                        
+                        if (isConsecutive) {
+                            valueItem.className = 'value-item consecutive-item';
+                        } else {
+                            valueItem.className = 'value-item';
+                        }
+                        
+                        // Add class based on condition match
+                        if (matchesCondition[i]) {
+                            valueItem.classList.add('matches-condition');
+                        } else {
+                            valueItem.classList.add('does-not-match');
+                        }
+                        
+                        // Highlight min and max values
+                        let tooltipText = `Day ${i+1}: ${value}`;
+                        if (value === min) {
+                            valueItem.classList.add('min-value');
+                            tooltipText += " (Minimum)";
+                        }
+                        if (value === max) {
+                            valueItem.classList.add('max-value');
+                            tooltipText += " (Maximum)";
+                        }
+                        if (isConsecutive) {
+                            tooltipText += " (Max Consecutive Non-Matching)";
+                        }
+                        
+                        valueItem.innerHTML = `
+                            <div>${value.toFixed(2)}</div>
+                            <div class="day-label">Day ${i+1}</div>
+                            <div class="tooltip">${tooltipText}</div>
+                        `;
+                        
+                        valueItems.push(valueItem);
+                    }
+                    
+                    // Add connecting lines for consecutive items
+                    for (let i = streakStart; i < streakStart + maxStreak - 1; i++) {
+                        const currentItem = valueItems[i];
+                        const nextItem = valueItems[i+1];
+                        
+                        if (currentItem && nextItem) {
+                            const connector = document.createElement('div');
+                            connector.className = 'consecutive-connector';
+                            
+                            // Calculate position and width for connector
+                            const currentRect = currentItem.getBoundingClientRect();
+                            const nextRect = nextItem.getBoundingClientRect();
+                            const valuesGridRect = valuesGrid.getBoundingClientRect();
+                            
+                            const left = currentRect.right - valuesGridRect.left;
+                            const width = nextRect.left - currentRect.right;
+                            
+                            connector.style.left = left + 'px';
+                            connector.style.width = width + 'px';
+                            connector.style.top = (currentRect.top + currentRect.height/2 - valuesGridRect.top) + 'px';
+                            
+                            valuesGrid.appendChild(connector);
+                        }
+                    }
+                    
+                    // Add all value items to the grid
+                    valueItems.forEach(item => valuesGrid.appendChild(item));
+                } else {
+                    // No consecutive streak, just display normally
+                    for (let i = 0; i < values.length; i++) {
+                        const value = values[i];
+                        const valueItem = document.createElement('div');
+                        valueItem.className = 'value-item';
+                        
+                        // Add class based on condition match
+                        if (matchesCondition[i]) {
+                            valueItem.classList.add('matches-condition');
+                        } else {
+                            valueItem.classList.add('does-not-match');
+                        }
+                        
+                        // Highlight min and max values
+                        let tooltipText = `Day ${i+1}: ${value}`;
+                        if (value === min) {
+                            valueItem.classList.add('min-value');
+                            tooltipText += " (Minimum)";
+                        }
+                        if (value === max) {
+                            valueItem.classList.add('max-value');
+                            tooltipText += " (Maximum)";
+                        }
+                        
+                        valueItem.innerHTML = `
+                            <div>${value.toFixed(2)}</div>
+                            <div class="day-label">Day ${i+1}</div>
+                            <div class="tooltip">${tooltipText}</div>
+                        `;
+                        
+                        valuesGrid.appendChild(valueItem);
+                    }
+                }
+                
+                // Show results section
+                resultsSection.style.display = 'block';
+            }
+            
+            // Initial analysis if there's data
+            if (valuesInput.value.trim()) {
+                analyzeValues();
+            }
+        });
+    </script>
+</body>
+</html>
